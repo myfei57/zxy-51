@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PVStation 跟踪支架</title>
+<style>
+body { font-family: sans-serif; margin: 24px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #ccc; padding: 6px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>跟踪支架</h1>
+<nav><a href="/arrays">阵列</a> | <a href="/trackers">支架</a> | <a href="/yield">发电量</a> | <a href="/alarms">告警</a></nav>
+<table id="trackers"><thead><tr><th>ID</th><th>名称</th><th>排</th><th>角度</th><th>基准角度</th><th>锁定</th></tr></thead><tbody></tbody></table>
+<script>
+fetch('/api/v1/arrays').then(r => r.json()).then(rows => {
+  if (!rows.length) return;
+  fetch('/api/v1/arrays/'+rows[0].ID+'/trackers').then(r => r.json()).then(items => {
+    const body = document.querySelector('#trackers tbody');
+    items.forEach(t => body.insertAdjacentHTML('beforeend', '<tr><td>'+t.ID+'</td><td>'+t.Name+'</td><td>'+t.RowID+'</td><td>'+t.Angle+'</td><td>'+t.BaseAngle+'</td><td>'+t.Locked+'</td></tr>'));
+  });
+});
+</script>
+</body>
+</html>
