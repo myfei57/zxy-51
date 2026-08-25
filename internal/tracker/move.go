@@ -26,6 +26,9 @@ func NewMover(store *Store, fs *store.FileStore) *Mover {
 }
 
 func (m *Mover) Move(id string, angle float64, readingID string) (Tracker, error) {
+	if readingID == "" {
+		return Tracker{}, ErrNotDurable
+	}
 	item, err := m.store.Get(id)
 	if err != nil {
 		return Tracker{}, err
