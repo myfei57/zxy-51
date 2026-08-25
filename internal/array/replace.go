@@ -29,5 +29,10 @@ func (r *Replacer) Replace(stringID string, panelCount int, rating float64, mode
 	if err := r.strings.Save(str); err != nil {
 		return String{}, err
 	}
+	// Keep the expected-generation baseline in sync with the new component
+	// rating so subsequent yield accounting uses the updated derated figure.
+	if err := r.baseline.Refresh(stringID, rating); err != nil {
+		return String{}, err
+	}
 	return str, nil
 }

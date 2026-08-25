@@ -39,7 +39,15 @@ func (b *Baseline) Refresh(stringID string, rating float64) error {
 		KWhPerDay: rating * derateFactor * sunHours / 1000,
 		UpdatedAt: time.Now().UTC(),
 	}
-	return b.fs.WriteJSON("yield/baselines/"+stringID+".json", record)
+	if err := b.fs.WriteJSON("yield/baselines/"+stringID+".json", record); err != nil {
+		return err
+	}
+	// Update the in-memory cache so Get/rating serve the new value immediately,
+	// otherwise yield accounting keeps judging against the stale pre-replacement
+	// expected generation.
+	b.cacheKWh[stringID] = record.KWhPerDay
+	b.cacheRating[stringID] = record.Rating
+	return nil
 }
 
 func (b *Baseline) Get(stringID string) (float64, error) {
