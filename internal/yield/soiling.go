@@ -41,11 +41,17 @@ func (s *Soiling) Write(stringID string, ratio float64) error {
 	if ratio < 0 || ratio > 1 {
 		return fmt.Errorf("soiling ratio must be between 0 and 1")
 	}
-	return s.fs.WriteJSON("yield/soiling/"+stringID+".json", ratio)
+	if err := s.fs.WriteJSON("yield/soiling/"+stringID+".json", ratio); err != nil {
+		return err
+	}
+	// Keep the in-memory cache in sync with disk so later reads reflect the
+	// latest value (e.g. after a wash resets soiling to 0) instead of a stale
+	// pre-write reading.
+	s.cache[stringID] = ratio
+	return nil
 }
 
 func (s *Soiling) Record(stringID string, ratio float64) error {
-	s.cache[stringID] = ratio
 	return s.Write(stringID, ratio)
 }
 

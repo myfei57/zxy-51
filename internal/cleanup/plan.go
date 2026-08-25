@@ -58,14 +58,13 @@ func (p *Planner) Next(stringID, arrayID string) (Plan, error) {
 }
 
 func (p *Planner) Wash(stringID, arrayID string) (Plan, error) {
-	plan, err := p.Next(stringID, arrayID)
-	if err != nil {
-		return Plan{}, err
-	}
+	// Reset soiling first: the post-wash plan must be based on the cleaned
+	// state (soiling 0), not the pre-wash reading. Doing Next before Reset
+	// schedules the next wash using the very dirt we just washed off.
 	if err := p.soiling.Reset(stringID); err != nil {
 		return Plan{}, err
 	}
-	return plan, nil
+	return p.Next(stringID, arrayID)
 }
 
 func (p *Planner) List(arrayID string) ([]Plan, error) {
