@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PVStation 告警</title>
+<style>
+body { font-family: sans-serif; margin: 24px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #ccc; padding: 6px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>运行告警</h1>
+<nav><a href="/arrays">阵列</a> | <a href="/trackers">支架</a> | <a href="/yield">发电量</a> | <a href="/alarms">告警</a></nav>
+<table id="alarms"><thead><tr><th>级别</th><th>对象</th><th>内容</th><th>状态</th></tr></thead><tbody></tbody></table>
+<script>
+fetch('/api/v1/alarms').then(r => r.json()).then(items => {
+  const body = document.querySelector('#alarms tbody');
+  items.forEach(a => body.insertAdjacentHTML('beforeend', '<tr><td>'+a.Level+'</td><td>'+a.Subject+'</td><td>'+a.Message+'</td><td>'+(a.Resolved ? '已处理' : '未处理')+'</td></tr>'));
+});
+</script>
+</body>
+</html>
