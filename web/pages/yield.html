@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PVStation 发电量</title>
+<style>
+body { font-family: sans-serif; margin: 24px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #ccc; padding: 6px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>发电量核算</h1>
+<nav><a href="/arrays">阵列</a> | <a href="/trackers">支架</a> | <a href="/yield">发电量</a> | <a href="/alarms">告警</a></nav>
+<table id="days"><thead><tr><th>日期</th><th>组串</th><th>预期</th><th>实际</th><th>污损损失</th><th>结论</th></tr></thead><tbody></tbody></table>
+<script>
+fetch('/api/v1/arrays').then(r => r.json()).then(rows => {
+  if (!rows.length) return;
+  fetch('/api/v1/yield/days?array='+rows[0].ID).then(r => r.json()).then(items => {
+    const body = document.querySelector('#days tbody');
+    items.forEach(d => body.insertAdjacentHTML('beforeend', '<tr><td>'+d.Date+'</td><td>'+d.StringID+'</td><td>'+d.ExpectedKWh+'</td><td>'+d.ActualKWh+'</td><td>'+d.SoilingLossKWh+'</td><td>'+d.Verdict+'</td></tr>'));
+  });
+});
+</script>
+</body>
+</html>
