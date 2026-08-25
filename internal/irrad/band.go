@@ -58,11 +58,11 @@ func (m *BandManager) Committed(arrayID string) (inverter.Band, error) {
 
 func (m *BandManager) Apply(invID, arrayID string, irr float64) (inverter.Band, error) {
 	name := m.BandFor(irr)
-	if err := m.switchPending(invID, arrayID, name); err != nil {
-		return inverter.Band{}, err
-	}
 	committed, err := m.Commit(arrayID, name)
 	if err != nil {
+		return inverter.Band{}, err
+	}
+	if err := m.switchCommitted(invID, arrayID, committed); err != nil {
 		return inverter.Band{}, err
 	}
 	return committed, nil
@@ -72,15 +72,17 @@ func (m *BandManager) Describe(band inverter.Band) string {
 	return fmt.Sprintf("%s#%d", band.Name, band.Seq)
 }
 
-func (m *BandManager) switchPending(invID, arrayID, name string) error {
-	pending := inverter.Band{Name: name}
-	if _, err := m.mppt.Switch(invID, pending); err != nil {
+// switchCommitted drives the inverter MPPT to the band that has already been
+// committed to irrad/<arrayID>/band.json. MPPT switching intentionally runs
+// after the band commit so the inverter never latches onto a pending band
+// whose sequence has not been finalized — during fast-moving cloud windows
+// that lag produced mismatched MPPT/irradiance bands and a jagged power curve.
+func (m *BandManager) switchCommitted(invID, arrayID string, band inverter.Band) error {
+	if band.Seq == 0 {
+		return inverter.ErrUncommittedBand
+	}
+	if _, err := m.mppt.Switch(invID, band); err != nil {
 		return err
 	}
-	record := m.pendingRecord(name)
-	return m.fs.WriteJSON("irrad/"+arrayID+"/pending.json", record)
-}
-
-func (m *BandManager) pendingRecord(name string) committedBand {
-	return committedBand{Name: name, Seq: 0, At: time.Now().UTC()}
+	return nil
 }
