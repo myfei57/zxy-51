@@ -1,0 +1,57 @@
+package yield
+
+import (
+	"fmt"
+	"time"
+
+	"pvstation/internal/store"
+)
+
+const (
+	derateFactor = 0.85
+	sunHours     = 5.0
+)
+
+type baselineRecord struct {
+	StringID  string
+	Rating    float64
+	KWhPerDay float64
+	UpdatedAt time.Time
+}
+
+type Baseline struct {
+	fs *store.FileStore
+}
+
+func NewBaseline(fs *store.FileStore) *Baseline {
+	return &Baseline{fs: fs}
+}
+
+func (b *Baseline) Refresh(stringID string, rating float64) error {
+	if stringID == "" || rating <= 0 {
+		return fmt.Errorf("baseline needs a string id and a positive rating")
+	}
+	record := baselineRecord{
+		StringID:  stringID,
+		Rating:    rating,
+		KWhPerDay: rating * derateFactor * sunHours / 1000,
+		UpdatedAt: time.Now().UTC(),
+	}
+	return b.fs.WriteJSON("yield/baselines/"+stringID+".json", record)
+}
+
+func (b *Baseline) Get(stringID string) (float64, error) {
+	var record baselineRecord
+	if err := b.fs.ReadJSON("yield/baselines/"+stringID+".json", &record); err != nil {
+		return 0, fmt.Errorf("baseline for %s: %w", stringID, err)
+	}
+	return record.KWhPerDay, nil
+}
+
+func (b *Baseline) rating(stringID string) (float64, error) {
+	var record baselineRecord
+	if err := b.fs.ReadJSON("yield/baselines/"+stringID+".json", &record); err != nil {
+		return 0, fmt.Errorf("baseline for %s: %w", stringID, err)
+	}
+	return record.Rating, nil
+}

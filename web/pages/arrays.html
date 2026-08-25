@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PVStation 阵列</title>
+<style>
+body { font-family: sans-serif; margin: 24px; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #ccc; padding: 6px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>阵列与组串</h1>
+<nav><a href="/arrays">阵列</a> | <a href="/trackers">支架</a> | <a href="/yield">发电量</a> | <a href="/alarms">告警</a></nav>
+<h2>阵列</h2>
+<table id="arrays"><thead><tr><th>ID</th><th>名称</th><th>间距</th><th>组件数</th></tr></thead><tbody></tbody></table>
+<h2>组串</h2>
+<table id="strings"><thead><tr><th>ID</th><th>端口</th><th>组件数</th><th>组件功率</th><th>型号</th></tr></thead><tbody></tbody></table>
+<script>
+fetch('/api/v1/arrays').then(r => r.json()).then(rows => {
+  const body = document.querySelector('#arrays tbody');
+  rows.forEach(a => body.insertAdjacentHTML('beforeend', '<tr><td>'+a.ID+'</td><td>'+a.Name+'</td><td>'+a.RowSpacing+'</td><td>'+a.PanelCount+'</td></tr>'));
+});
+fetch('/api/v1/arrays').then(r => r.json()).then(rows => {
+  if (!rows.length) return;
+  fetch('/api/v1/arrays/'+rows[0].ID+'/strings').then(r => r.json()).then(items => {
+    const body = document.querySelector('#strings tbody');
+    items.forEach(s => body.insertAdjacentHTML('beforeend', '<tr><td>'+s.ID+'</td><td>'+s.Port+'</td><td>'+s.PanelCount+'</td><td>'+s.PanelRating+'</td><td>'+s.Model+'</td></tr>'));
+  });
+});
+</script>
+</body>
+</html>
